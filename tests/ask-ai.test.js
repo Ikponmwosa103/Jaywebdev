@@ -79,3 +79,33 @@ test("applies a per-IP burst limit", async () => {
   assert.equal(last.statusCode, 429);
   assert.equal(last.headers["Retry-After"], "60");
 });
+
+
+test("retries one transient Gemini overload response and then succeeds", async () => {
+  const previousKey = process.env.GEMINI_API_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.GEMINI_API_KEY = "test-server-key";
+  let attempts = 0;
+  globalThis.fetch = async () => {
+    attempts += 1;
+    if (attempts === 1) {
+      return new Response(JSON.stringify({ error: { status: "UNAVAILABLE" } }), { status: 503 });
+    }
+    return new Response(JSON.stringify({
+      candidates: [{ content: { parts: [{ text: "Hello again." }] } }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  try {
+    const result = await handler(request({
+      messages: [{ role: "user", content: "Hi" }]
+    }, "198.51.100.17"));
+    assert.equal(result.statusCode, 200);
+    assert.equal(JSON.parse(result.body).reply, "Hello again.");
+    assert.equal(attempts, 2);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousKey) process.env.GEMINI_API_KEY = previousKey;
+    else delete process.env.GEMINI_API_KEY;
+  }
+});
