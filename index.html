@@ -179,6 +179,11 @@ nav a:hover {
   font-size: 1.8rem;
   color: var(--primary);
   cursor: pointer;
+background: transparent;
+  border: 0;
+  padding: 0;
+  line-height: 1;
+  font: inherit;
 }
 
 /* ================= HERO ================= */
@@ -782,6 +787,12 @@ nav a:hover {
     }
 }  
 </style>
+  <style>
+    :focus-visible { outline: 3px solid #00eaff; outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
 </head>
 
 <body>
@@ -874,6 +885,7 @@ if (menuBtn && nav) {
     menuBtn.addEventListener('click', () => {
         nav.classList.toggle('active');
         menuBtn.setAttribute('aria-expanded', nav.classList.contains('active') ? 'true' : 'false');
+        menuBtn.setAttribute('aria-label', nav.classList.contains('active') ? 'Close navigation menu' : 'Open navigation menu');
     });
 }
 
@@ -935,7 +947,13 @@ if (menuBtn && nav) {
             div.id = id;
         }
 
-        div.innerHTML = text;
+        // User input is always rendered as text to prevent HTML/script injection.
+        // Bot responses are fixed, local templates; preserve their simple contact links.
+        if (type === 'user') {
+            div.textContent = text;
+        } else {
+            div.innerHTML = text;
+        }
         messages.appendChild(div);
 
         requestAnimationFrame(() => {
