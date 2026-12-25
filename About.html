@@ -3,8 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>About Me | Portfolio</title>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+  <title>About Jay Ikponmwosa | Full-Stack Developer & AI Engineer</title>
+  <meta name="description" content="Learn about Jay Ikponmwosa, a full-stack developer and AI engineer focused on building useful web applications, modern websites and AI-integrated digital products.">
+  <meta name="author" content="Jay Ikponmwosa">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://jayikponmwosa.netlify.app/About.html">
+  <meta property="og:locale" content="en_NG">
+  <meta property="og:type" content="profile">
+  <meta property="og:site_name" content="JayWebDev">
+  <meta property="og:title" content="About Jay Ikponmwosa | Full-Stack Developer &amp; AI Engineer">
+  <meta property="og:description" content="Learn about Jay Ikponmwosa, a full-stack developer and AI engineer focused on building useful web applications, modern websites and AI-integrated digital products.">
+  <meta property="og:url" content="https://jayikponmwosa.netlify.app/About.html">
+  <meta property="og:image" content="https://jayikponmwosa.netlify.app/Asset/Image/profile.jpg">
+  <meta property="og:image:alt" content="Jay Ikponmwosa, full-stack developer and AI engineer">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="About Jay Ikponmwosa | Full-Stack Developer &amp; AI Engineer">
+  <meta name="twitter:description" content="Learn about Jay Ikponmwosa, a full-stack developer and AI engineer focused on building useful web applications, modern websites and AI-integrated digital products.">
+  <meta name="twitter:image" content="https://jayikponmwosa.netlify.app/Asset/Image/profile.jpg">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Jay Ikponmwosa",
+  "jobTitle": "Full-Stack Developer and AI Engineer",
+  "description": "Full-stack developer building websites, web applications, custom software and AI-powered solutions.",
+  "url": "https://jayikponmwosa.netlify.app/",
+  "sameAs": [
+    "https://github.com/jaythewebdev",
+    "https://www.linkedin.com/in/jaythewebdev",
+    "https://www.instagram.com/jaythewebdev",
+    "https://x.com/JayTheWebDev3"
+  ]
+}</script>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/png" sizes="32x32" href="Asset/Image/favicon.webp">
 <link rel="icon" type="image/png" sizes="192x192" href="Asset/Image/favicon.webp"> <!-- for Android -->
 <link rel="apple-touch-icon" sizes="180x180" href="Asset/Image/favicon.webp"> <!-- for iOS -->
@@ -446,12 +477,13 @@ footer a{
 <header>
     <div class="logo">Jay</div>
 
-    <div class="menu-btn">☰</div>
+    <button class="menu-btn" type="button" aria-label="Open navigation menu" aria-controls="primary-navigation" aria-expanded="false">☰</button>
 
-    <nav>
+    <nav id="primary-navigation">
         <a href="index.html">Home</a>
-        <!-- <a href="About.html">About</a> -->
-        <a href="services.html">About</a>
+        
+        <a href="About.html">About</a>
+        <a href="services.html">Services</a>
         <a href="contact.html">Contact</a>
         <a href="contact.html" class="cta-button">Book a Call</a>
     </nav>
@@ -459,7 +491,7 @@ footer a{
 
   <!-- Main Hero -->
   <div class="hero">
-    <img src="Asset/Image/profile.jpg" alt="Your Photo" />
+    <img src="Asset/Image/profile.jpg" alt="Jay Ikponmwosa, full-stack web developer" />
     <div class="hero-text">
       <h1>Jay</h1>
       <h2>Full-Stack Web Developer</h2>
@@ -509,6 +541,7 @@ const nav = document.querySelector('nav');
 
 menuBtn.addEventListener('click', () => {
     nav.classList.toggle('active');
+        menuBtn.setAttribute('aria-expanded', nav.classList.contains('active') ? 'true' : 'false');
 });
     // Animate skill bars
     function animateSkills() {
