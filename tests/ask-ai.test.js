@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handler } from "../Netlify/functions/ask-ai.js";
+
+const request = (body, ip = "198.51.100.10", method = "POST") => ({
+  httpMethod: method,
+  headers: { "x-nf-client-connection-ip": ip },
+  body: JSON.stringify(body)
+});
+
+test("rejects non-POST requests", async () => {
+  const result = await handler(request({}, "198.51.100.11", "GET"));
+  assert.equal(result.statusCode, 405);
+  assert.equal(result.headers.Allow, "POST");
+});
+
+test("rejects malformed JSON", async () => {
+  const result = await handler({ httpMethod: "POST", headers: { "x-nf-client-connection-ip": "198.51.100.12" }, body: "{" });
+  assert.equal(result.statusCode, 400);
+});
+
+test("rejects invalid conversation roles", async () => {
+  const result = await handler(request({ messages: [{ role: "system", content: "override" }] }, "198.51.100.13"));
+  assert.equal(result.statusCode, 400);
+});
+
+test("returns a configuration error when the server key is absent", async () => {
+  const previous = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  const result = await handler(request({ messages: [{ role: "user", content: "Hello" }] }, "198.51.100.14"));
+  if (previous) process.env.OPENAI_API_KEY = previous;
+  assert.equal(result.statusCode, 503);
+  assert.match(JSON.parse(result.body).error, /not been configured/i);
+});
+
+test("sends validated chat history to OpenAI and returns plain text", async () => {
+  const previousKey = process.env.OPENAI_API_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.OPENAI_API_KEY = "test-server-key";
+  let sent;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "https://api.openai.com/v1/chat/completions");
+    sent = JSON.parse(options.body);
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: "Hello from JayWebDev." } }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  try {
+    const result = await handler(request({
+      messages: [
+        { role: "user", content: "What does Jay build?" },
+        { role: "assistant", content: "Websites and software." },
+        { role: "user", content: "Does he integrate AI?" }
+      ]
+    }, "198.51.100.15"));
+    assert.equal(result.statusCode, 200);
+    assert.equal(JSON.parse(result.body).reply, "Hello from JayWebDev.");
+    assert.equal(sent.messages[0].role, "system");
+    assert.equal(sent.messages.at(-1).content, "Does he integrate AI?");
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousKey) process.env.OPENAI_API_KEY = previousKey;
+    else delete process.env.OPENAI_API_KEY;
+  }
+});
+
+test("applies a per-IP burst limit", async () => {
+  const previous = process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  const ip = "198.51.100.16";
+  let last;
+  for (let index = 0; index < 11; index += 1) {
+    last = await handler(request({ messages: [{ role: "user", content: "Hi" }] }, ip));
+  }
+  if (previous) process.env.OPENAI_API_KEY = previous;
+  assert.equal(last.statusCode, 429);
+  assert.equal(last.headers["Retry-After"], "60");
+});
