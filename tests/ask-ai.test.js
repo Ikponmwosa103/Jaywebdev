@@ -143,3 +143,31 @@ test("logs sanitized Gemini provider errors without exposing request content or 
     else delete process.env.GEMINI_API_KEY;
   }
 });
+
+
+test("does not retry a failed network request and returns promptly", async () => {
+  const previousKey = process.env.GEMINI_API_KEY;
+  const previousFetch = globalThis.fetch;
+  const previousError = console.error;
+  process.env.GEMINI_API_KEY = "test-server-key";
+  console.error = () => {};
+  let attempts = 0;
+  globalThis.fetch = async () => {
+    attempts += 1;
+    throw new TypeError("network unavailable");
+  };
+
+  try {
+    const result = await handler(request({
+      messages: [{ role: "user", content: "Hi" }]
+    }, "198.51.100.19"));
+    assert.equal(result.statusCode, 502);
+    assert.equal(attempts, 1);
+    assert.match(JSON.parse(result.body).error, /Unable to reach/i);
+  } finally {
+    console.error = previousError;
+    globalThis.fetch = previousFetch;
+    if (previousKey) process.env.GEMINI_API_KEY = previousKey;
+    else delete process.env.GEMINI_API_KEY;
+  }
+});
