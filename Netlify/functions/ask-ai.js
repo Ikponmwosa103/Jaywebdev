@@ -150,7 +150,7 @@ export async function handler(event) {
           // Provider may return a non-JSON error body; never expose it to visitors.
         }
         const providerMessage = typeof providerError?.error?.message === "string"
-          ? providerError.error.message.replace(/[\\r\\n\\t]+/g, " ").slice(0, 300)
+          ? providerError.error.message.replace(/[\r\n\t]+/g, " ").slice(0, 300)
           : undefined;
         console.error("Gemini API request failed", {
           model: GEMINI_MODEL,
