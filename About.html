@@ -187,6 +187,11 @@ nav a:hover{
   font-size:1.8rem;
   color:var(--primary);
   cursor:pointer;
+background: transparent;
+  border: 0;
+  padding: 0;
+  line-height: 1;
+  font: inherit;
 }
 
 /* Hero */
@@ -469,6 +474,12 @@ footer a{
   }
 }
 </style>
+  <style>
+    :focus-visible { outline: 3px solid #00eaff; outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
 </head>
 
 <body>
@@ -542,6 +553,7 @@ const nav = document.querySelector('nav');
 menuBtn.addEventListener('click', () => {
     nav.classList.toggle('active');
         menuBtn.setAttribute('aria-expanded', nav.classList.contains('active') ? 'true' : 'false');
+        menuBtn.setAttribute('aria-label', nav.classList.contains('active') ? 'Close navigation menu' : 'Open navigation menu');
 });
     // Animate skill bars
     function animateSkills() {
