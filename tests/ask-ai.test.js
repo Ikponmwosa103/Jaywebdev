@@ -15,7 +15,7 @@ test("rejects non-POST requests", async () => {
 });
 
 test("rejects malformed JSON", async () => {
-  const result = await handler({ httpMethod: "POST", headers: { "x-nf-client-connection-ip": "198.51.100.12" }, body: "{" });
+  const result = await handler({ httpMethod: "POST", headers: {}, body: "{" });
   assert.equal(result.statusCode, 400);
 });
 
@@ -24,150 +24,49 @@ test("rejects invalid conversation roles", async () => {
   assert.equal(result.statusCode, 400);
 });
 
-test("returns a configuration error when the Gemini key is absent", async () => {
+test("answers greetings immediately without requiring an API key", async () => {
   const previous = process.env.GEMINI_API_KEY;
   delete process.env.GEMINI_API_KEY;
-  const result = await handler(request({ messages: [{ role: "user", content: "Hello" }] }, "198.51.100.14"));
+  const result = await handler(request({ messages: [{ role: "user", content: "Hi" }] }, "198.51.100.14"));
   if (previous) process.env.GEMINI_API_KEY = previous;
-  assert.equal(result.statusCode, 503);
-  assert.match(JSON.parse(result.body).error, /not been configured/i);
+  assert.equal(result.statusCode, 200);
+  assert.match(JSON.parse(result.body).reply, /JayWebDev website assistant/i);
 });
 
-test("sends validated chat history to Gemini and returns plain text", async () => {
-  const previousKey = process.env.GEMINI_API_KEY;
-  const previousFetch = globalThis.fetch;
-  process.env.GEMINI_API_KEY = "test-server-key";
-  let sent;
-  globalThis.fetch = async (url, options) => {
-    assert.equal(url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent");
-    assert.equal(options.headers["x-goog-api-key"], "test-server-key");
-    sent = JSON.parse(options.body);
-    return new Response(JSON.stringify({
-      candidates: [{ content: { parts: [{ text: "Hello from JayWebDev." }] } }]
-    }), { status: 200, headers: { "Content-Type": "application/json" } });
-  };
+test("returns automated answers for known service questions", async () => {
+  const result = await handler(request({ message: "What services do you offer?" }, "198.51.100.15"));
+  assert.equal(result.statusCode, 200);
+  assert.match(JSON.parse(result.body).reply, /website development/i);
+  assert.match(JSON.parse(result.body).reply, /AI integration/i);
+});
 
-  try {
-    const result = await handler(request({
-      messages: [
-        { role: "user", content: "What does Jay build?" },
-        { role: "assistant", content: "Websites and software." },
-        { role: "user", content: "Does he integrate AI?" }
-      ]
-    }, "198.51.100.15"));
+test("returns automated answers for skills, projects, pricing and hiring", async () => {
+  const cases = [
+    ["What technologies does Jay use?", /HTML, CSS, JavaScript/i],
+    ["Tell me about ContentFlow", /content planning and generation/i],
+    ["How much does a website cost?", /pricing depends on the scope/i],
+    ["How can I hire Jay?", /Contact page/i]
+  ];
+  for (let index = 0; index < cases.length; index += 1) {
+    const [message, expected] = cases[index];
+    const result = await handler(request({ message }, `198.51.100.${20 + index}`));
     assert.equal(result.statusCode, 200);
-    assert.equal(JSON.parse(result.body).reply, "Hello from JayWebDev.");
-    assert.equal(sent.systemInstruction.parts[0].text.includes("JayWebDev"), true);
-    assert.equal(sent.contents[1].role, "model");
-    assert.equal(sent.contents.at(-1).parts[0].text, "Does he integrate AI?");
-  } finally {
-    globalThis.fetch = previousFetch;
-    if (previousKey) process.env.GEMINI_API_KEY = previousKey;
-    else delete process.env.GEMINI_API_KEY;
+    assert.match(JSON.parse(result.body).reply, expected);
   }
+});
+
+test("offers supported topics when a question is not in the FAQ", async () => {
+  const result = await handler(request({ message: "Can Jay repair a spaceship?" }, "198.51.100.30"));
+  assert.equal(result.statusCode, 200);
+  assert.match(JSON.parse(result.body).reply, /services, technical skills, projects/i);
 });
 
 test("applies a per-IP burst limit", async () => {
-  const previous = process.env.GEMINI_API_KEY;
-  delete process.env.GEMINI_API_KEY;
-  const ip = "198.51.100.16";
+  const ip = "198.51.100.31";
   let last;
-  for (let index = 0; index < 11; index += 1) {
-    last = await handler(request({ messages: [{ role: "user", content: "Hi" }] }, ip));
+  for (let index = 0; index < 21; index += 1) {
+    last = await handler(request({ message: "Hi" }, ip));
   }
-  if (previous) process.env.GEMINI_API_KEY = previous;
   assert.equal(last.statusCode, 429);
   assert.equal(last.headers["Retry-After"], "60");
-});
-
-
-test("retries one transient Gemini overload response and then succeeds", async () => {
-  const previousKey = process.env.GEMINI_API_KEY;
-  const previousFetch = globalThis.fetch;
-  process.env.GEMINI_API_KEY = "test-server-key";
-  let attempts = 0;
-  globalThis.fetch = async () => {
-    attempts += 1;
-    if (attempts === 1) {
-      return new Response(JSON.stringify({ error: { status: "UNAVAILABLE" } }), { status: 503 });
-    }
-    return new Response(JSON.stringify({
-      candidates: [{ content: { parts: [{ text: "Hello again." }] } }]
-    }), { status: 200, headers: { "Content-Type": "application/json" } });
-  };
-
-  try {
-    const result = await handler(request({
-      messages: [{ role: "user", content: "Hi" }]
-    }, "198.51.100.17"));
-    assert.equal(result.statusCode, 200);
-    assert.equal(JSON.parse(result.body).reply, "Hello again.");
-    assert.equal(attempts, 2);
-  } finally {
-    globalThis.fetch = previousFetch;
-    if (previousKey) process.env.GEMINI_API_KEY = previousKey;
-    else delete process.env.GEMINI_API_KEY;
-  }
-});
-
-
-test("logs sanitized Gemini provider errors without exposing request content or API key", async () => {
-  const previousKey = process.env.GEMINI_API_KEY;
-  const previousFetch = globalThis.fetch;
-  const previousError = console.error;
-  process.env.GEMINI_API_KEY = "test-secret-key";
-  const logs = [];
-  console.error = (...args) => logs.push(args);
-  globalThis.fetch = async () => new Response(JSON.stringify({
-    error: {
-      status: "INVALID_ARGUMENT",
-      message: "The model request was rejected."
-    }
-  }), { status: 400 });
-
-  try {
-    const result = await handler(request({
-      messages: [{ role: "user", content: "private visitor message" }]
-    }, "198.51.100.18"));
-    assert.equal(result.statusCode, 502);
-    assert.equal(logs.length, 1);
-    const serializedLog = JSON.stringify(logs);
-    assert.match(serializedLog, /INVALID_ARGUMENT/);
-    assert.match(serializedLog, /400/);
-    assert.doesNotMatch(serializedLog, /test-secret-key|private visitor message/);
-    assert.doesNotMatch(result.body, /INVALID_ARGUMENT|model request/);
-  } finally {
-    console.error = previousError;
-    globalThis.fetch = previousFetch;
-    if (previousKey) process.env.GEMINI_API_KEY = previousKey;
-    else delete process.env.GEMINI_API_KEY;
-  }
-});
-
-
-test("does not retry a failed network request and returns promptly", async () => {
-  const previousKey = process.env.GEMINI_API_KEY;
-  const previousFetch = globalThis.fetch;
-  const previousError = console.error;
-  process.env.GEMINI_API_KEY = "test-server-key";
-  console.error = () => {};
-  let attempts = 0;
-  globalThis.fetch = async () => {
-    attempts += 1;
-    throw new TypeError("network unavailable");
-  };
-
-  try {
-    const result = await handler(request({
-      messages: [{ role: "user", content: "Hi" }]
-    }, "198.51.100.19"));
-    assert.equal(result.statusCode, 502);
-    assert.equal(attempts, 1);
-    assert.match(JSON.parse(result.body).error, /Unable to reach/i);
-  } finally {
-    console.error = previousError;
-    globalThis.fetch = previousFetch;
-    if (previousKey) process.env.GEMINI_API_KEY = previousKey;
-    else delete process.env.GEMINI_API_KEY;
-  }
 });
