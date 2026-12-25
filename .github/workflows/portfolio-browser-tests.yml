@@ -21,6 +21,8 @@ jobs:
           node-version: 20
       - name: Install test dependencies
         run: npm install
+      - name: Validate Netlify configuration and build functions
+        run: npx --yes netlify-cli build
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run responsive and chatbot tests
