@@ -24,25 +24,26 @@ test("rejects invalid conversation roles", async () => {
   assert.equal(result.statusCode, 400);
 });
 
-test("returns a configuration error when the server key is absent", async () => {
-  const previous = process.env.OPENAI_API_KEY;
-  delete process.env.OPENAI_API_KEY;
+test("returns a configuration error when the Gemini key is absent", async () => {
+  const previous = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
   const result = await handler(request({ messages: [{ role: "user", content: "Hello" }] }, "198.51.100.14"));
-  if (previous) process.env.OPENAI_API_KEY = previous;
+  if (previous) process.env.GEMINI_API_KEY = previous;
   assert.equal(result.statusCode, 503);
   assert.match(JSON.parse(result.body).error, /not been configured/i);
 });
 
-test("sends validated chat history to OpenAI and returns plain text", async () => {
-  const previousKey = process.env.OPENAI_API_KEY;
+test("sends validated chat history to Gemini and returns plain text", async () => {
+  const previousKey = process.env.GEMINI_API_KEY;
   const previousFetch = globalThis.fetch;
-  process.env.OPENAI_API_KEY = "test-server-key";
+  process.env.GEMINI_API_KEY = "test-server-key";
   let sent;
   globalThis.fetch = async (url, options) => {
-    assert.equal(url, "https://api.openai.com/v1/chat/completions");
+    assert.equal(url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent");
+    assert.equal(options.headers["x-goog-api-key"], "test-server-key");
     sent = JSON.parse(options.body);
     return new Response(JSON.stringify({
-      choices: [{ message: { content: "Hello from JayWebDev." } }]
+      candidates: [{ content: { parts: [{ text: "Hello from JayWebDev." }] } }]
     }), { status: 200, headers: { "Content-Type": "application/json" } });
   };
 
@@ -56,24 +57,25 @@ test("sends validated chat history to OpenAI and returns plain text", async () =
     }, "198.51.100.15"));
     assert.equal(result.statusCode, 200);
     assert.equal(JSON.parse(result.body).reply, "Hello from JayWebDev.");
-    assert.equal(sent.messages[0].role, "system");
-    assert.equal(sent.messages.at(-1).content, "Does he integrate AI?");
+    assert.equal(sent.systemInstruction.parts[0].text.includes("JayWebDev"), true);
+    assert.equal(sent.contents[1].role, "model");
+    assert.equal(sent.contents.at(-1).parts[0].text, "Does he integrate AI?");
   } finally {
     globalThis.fetch = previousFetch;
-    if (previousKey) process.env.OPENAI_API_KEY = previousKey;
-    else delete process.env.OPENAI_API_KEY;
+    if (previousKey) process.env.GEMINI_API_KEY = previousKey;
+    else delete process.env.GEMINI_API_KEY;
   }
 });
 
 test("applies a per-IP burst limit", async () => {
-  const previous = process.env.OPENAI_API_KEY;
-  delete process.env.OPENAI_API_KEY;
+  const previous = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
   const ip = "198.51.100.16";
   let last;
   for (let index = 0; index < 11; index += 1) {
     last = await handler(request({ messages: [{ role: "user", content: "Hi" }] }, ip));
   }
-  if (previous) process.env.OPENAI_API_KEY = previous;
+  if (previous) process.env.GEMINI_API_KEY = previous;
   assert.equal(last.statusCode, 429);
   assert.equal(last.headers["Retry-After"], "60");
 });
