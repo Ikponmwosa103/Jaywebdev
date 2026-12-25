@@ -7,47 +7,47 @@ const MAX_TOTAL_LENGTH = 8_000;
 
 const FAQ = [
   {
-    patterns: [/\\b(hi|hello|hey|good morning|good afternoon|good evening)\\b/i],
+    patterns: [/\b(hi|hello|hey|good morning|good afternoon|good evening)\b/i],
     reply: "Hi! I'm the JayWebDev website assistant. I can answer questions about Jay's services, skills, projects, and how to get in touch."
   },
   {
-    patterns: [/\\b(what services|services|what do you offer|what can jay do|offerings)\\b/i],
+    patterns: [/\b(what services|services|what do you offer|what can jay do|offerings)\b/i],
     reply: "JayWebDev offers website development, responsive web design, full-stack web applications, custom software development, AI integration, UI/UX design, and automation."
   },
   {
-    patterns: [/\\b(skills|technologies|tech stack|programming languages|what can jay code)\\b/i],
+    patterns: [/\b(skills|technologies|tech stack|programming languages|what can jay code)\b/i],
     reply: "Jay works with HTML, CSS, JavaScript, React, Next.js, PHP, Python, and MySQL, alongside modern tools for web and software development."
   },
   {
-    patterns: [/\\b(projects|portfolio|previous work|work examples|what has jay built)\\b/i],
+    patterns: [/\b(projects|portfolio|previous work|work examples|what has jay built)\b/i],
     reply: "You can explore Jay's work in the Projects section of this portfolio. Featured work includes ContentFlow AI, a content workflow platform, and other web development projects. Visit the portfolio to see the available project details."
   },
   {
-    patterns: [/\\b(contentflow|content flow)\\b/i],
+    patterns: [/\b(contentflow|content flow)\b/i],
     reply: "ContentFlow AI is a content planning and generation platform. It helps users organise content workflows and uses Google Gemini for AI-assisted content generation."
   },
   {
-    patterns: [/\\b(experience|years of experience|background|about jay)\\b/i],
+    patterns: [/\b(experience|years of experience|background|about jay)\b/i],
     reply: "Jay is a full-stack developer and AI engineer with experience building web applications across frontend and backend technologies. Visit the About page for more information."
   },
   {
-    patterns: [/\\b(price|pricing|cost|how much|quote|budget)\\b/i],
+    patterns: [/\b(price|pricing|cost|how much|quote|budget)\b/i],
     reply: "Project pricing depends on the scope and requirements. Use the Contact page to describe what you need and request a quote."
   },
   {
-    patterns: [/\\b(hire|work with jay|book|booking|start a project|contact|reach jay)\\b/i],
+    patterns: [/\b(hire|work with jay|book|booking|start a project|contact|reach jay)\b/i],
     reply: "You can contact Jay through the Contact page on this website or use the Book a Call option to discuss your project."
   },
   {
-    patterns: [/\\b(location|where is jay|based)\\b/i],
+    patterns: [/\b(location|where is jay|based)\b/i],
     reply: "Jay is based in Nigeria and can be contacted through the Contact page on this website."
   },
   {
-    patterns: [/\\b(availability|available|when can jay start)\\b/i],
+    patterns: [/\b(availability|available|when can jay start)\b/i],
     reply: "For current availability, please contact Jay directly through the Contact page."
   },
   {
-    patterns: [/\\b(thank you|thanks)\\b/i],
+    patterns: [/\b(thank you|thanks)\b/i],
     reply: "You're welcome! If you have another question about JayWebDev, feel free to ask."
   }
 ];
@@ -82,7 +82,7 @@ function isRateLimited(ip) {
 }
 
 function getAutomatedReply(message) {
-  const normalized = message.toLowerCase().replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim();
+  const normalized = message.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   for (const item of FAQ) {
     if (item.patterns.some((pattern) => pattern.test(normalized))) return item.reply;
   }
