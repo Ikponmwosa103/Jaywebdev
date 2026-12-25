@@ -4,7 +4,10 @@ const MAX_REQUESTS_PER_WINDOW = 10;
 const MAX_MESSAGES = 12;
 const MAX_MESSAGE_LENGTH = 4_000;
 const MAX_TOTAL_LENGTH = 8_000;
-const GEMINI_MODEL = "gemini-3.8-flash";
+const GEMINI_MODEL = "gemini-3.5-flash";
+const GEMINI_TIMEOUT_MS = 22_000;
+const MAX_GEMINI_ATTEMPTS = 2;
+const RETRYABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504]);
 
 const SYSTEM_PROMPT = `You are the website assistant for JayWebDev, the portfolio of Jay Ikponmwosa, a full-stack developer and AI engineer based in Nigeria.
 
@@ -43,6 +46,8 @@ function isRateLimited(ip) {
   current.count += 1;
   return current.count > MAX_REQUESTS_PER_WINDOW;
 }
+
+const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export async function handler(event) {
   if (event.httpMethod !== "POST") {
@@ -94,36 +99,75 @@ export async function handler(event) {
     return json(503, { error: "The AI assistant has not been configured yet. Please use the Contact page instead." });
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25_000);
+  const requestBody = JSON.stringify({
+    systemInstruction: {
+      parts: [{ text: SYSTEM_PROMPT }]
+    },
+    contents: messages.map((message) => ({
+      role: message.role === "assistant" ? "model" : "user",
+      parts: [{ text: message.content }]
+    })),
+    generationConfig: {
+      maxOutputTokens: 600,
+      temperature: 0.4
+    }
+  });
 
   try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
-      {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "x-goog-api-key": apiKey,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: SYSTEM_PROMPT }]
-          },
-          contents: messages.map((message) => ({
-            role: message.role === "assistant" ? "model" : "user",
-            parts: [{ text: message.content }]
-          })),
-          generationConfig: {
-            maxOutputTokens: 600,
-            temperature: 0.4
-          }
-        })
-      }
-    );
+    let response;
 
-    if (!response.ok) {
+    for (let attempt = 1; attempt <= MAX_GEMINI_ATTEMPTS; attempt += 1) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+
+      try {
+        response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+          {
+            method: "POST",
+            signal: controller.signal,
+            headers: {
+              "x-goog-api-key": apiKey,
+              "Content-Type": "application/json"
+            },
+            body: requestBody
+          }
+        );
+      } catch (error) {
+        if (attempt === MAX_GEMINI_ATTEMPTS) throw error;
+        await wait(500);
+        continue;
+      } finally {
+        clearTimeout(timeout);
+      }
+
+      if (response.ok) break;
+      if (!RETRYABLE_STATUS_CODES.has(response.status) || attempt === MAX_GEMINI_ATTEMPTS) {
+        let providerError = {};
+        try {
+          providerError = await response.clone().json();
+        } catch {
+          // Provider may return a non-JSON error body; never expose it to visitors.
+        }
+        const providerMessage = typeof providerError?.error?.message === "string"
+          ? providerError.error.message.replace(/[\r\n\t]+/g, " ").slice(0, 300)
+          : undefined;
+        console.error("Gemini API request failed", {
+          model: GEMINI_MODEL,
+          status: response.status,
+          statusText: response.statusText,
+          errorCode: typeof providerError?.error?.status === "string"
+            ? providerError.error.status.slice(0, 80)
+            : undefined,
+          providerMessage
+        });
+        return json(502, { error: "The AI service is temporarily unavailable. Please try again later." });
+      }
+
+      await wait(response.status === 429 ? 1_000 : 500);
+    }
+
+    if (!response?.ok) {
       return json(502, { error: "The AI service is temporarily unavailable. Please try again later." });
     }
 
@@ -140,11 +184,13 @@ export async function handler(event) {
 
     return json(200, { reply });
   } catch (error) {
+    console.error("Gemini API request could not be completed", {
+      model: GEMINI_MODEL,
+      errorName: typeof error?.name === "string" ? error.name.slice(0, 80) : "UnknownError"
+    });
     const message = error?.name === "AbortError"
       ? "The AI service took too long to respond."
       : "Unable to reach the AI service.";
     return json(502, { error: `${message} Please try again later.` });
-  } finally {
-    clearTimeout(timeout);
   }
 }
