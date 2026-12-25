@@ -50,3 +50,10 @@ the site.
 - Verify the live sitemap, robots file, mobile experience and structured data
   after deployment. Use Google Search Console to request indexing and review
   coverage; indexing and ranking are not guaranteed.
+
+
+## Search and content pages
+
+The portfolio includes focused pages for web development, software development and AI integration, plus case studies for ContentFlow AI and DE EXCLUSIVE. Keep page titles, descriptions, canonical URLs, internal links and the XML sitemap aligned when adding or renaming public pages. The opportunities page describes a candidate's availability; it is not a job vacancy and must not use JobPosting structured data.
+
+Before publishing, validate structured data, crawl all internal links, check mobile layouts and run a performance audit. Submit the sitemap in Google Search Console after the production deployment is confirmed. Search visibility and indexing are not guaranteed by metadata alone.
