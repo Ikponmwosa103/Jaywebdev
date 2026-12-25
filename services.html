@@ -3,9 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Jay Ikponmwosa | Web, App & AI Developer</title>
+  <title>Web Development, Software & AI Services | Jay Ikponmwosa</title>
+  <meta name="description" content="Explore website development, full-stack web applications, custom software and AI integration services by Jay Ikponmwosa. Discuss your project and technical requirements.">
+  <meta name="author" content="Jay Ikponmwosa">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://jayikponmwosa.netlify.app/services.html">
+  <meta property="og:locale" content="en_NG">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="JayWebDev">
+  <meta property="og:title" content="Web Development, Software &amp; AI Services | Jay Ikponmwosa">
+  <meta property="og:description" content="Explore website development, full-stack web applications, custom software and AI integration services by Jay Ikponmwosa. Discuss your project and technical requirements.">
+  <meta property="og:url" content="https://jayikponmwosa.netlify.app/services.html">
+  <meta property="og:image" content="https://jayikponmwosa.netlify.app/Asset/Image/profile.jpg">
+  <meta property="og:image:alt" content="Jay Ikponmwosa, full-stack developer and AI engineer">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Web Development, Software &amp; AI Services | Jay Ikponmwosa">
+  <meta name="twitter:description" content="Explore website development, full-stack web applications, custom software and AI integration services by Jay Ikponmwosa. Discuss your project and technical requirements.">
+  <meta name="twitter:image" content="https://jayikponmwosa.netlify.app/Asset/Image/profile.jpg">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Jay Ikponmwosa",
+  "jobTitle": "Full-Stack Developer and AI Engineer",
+  "description": "Full-stack developer building websites, web applications, custom software and AI-powered solutions.",
+  "url": "https://jayikponmwosa.netlify.app/",
+  "sameAs": [
+    "https://github.com/jaythewebdev",
+    "https://www.linkedin.com/in/jaythewebdev",
+    "https://www.instagram.com/jaythewebdev",
+    "https://x.com/JayTheWebDev3"
+  ]
+}</script>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
@@ -1145,12 +1175,13 @@
 <header>
     <div class="logo">Jay</div>
 
-    <div class="menu-btn">☰</div>
+    <button class="menu-btn" type="button" aria-label="Open navigation menu" aria-controls="primary-navigation" aria-expanded="false">☰</button>
 
-    <nav>
+    <nav id="primary-navigation">
         <a href="index.html">Home</a>
-        <!-- <a href="About.html">About</a> -->
-        <a href="services.html">About</a>
+        
+        <a href="About.html">About</a>
+        <a href="services.html">Services</a>
         <a href="contact.html">Contact</a>
         <a href="contact.html" class="cta-button">Book a Call</a>
     </nav>
@@ -1682,7 +1713,8 @@
     const nav = document.querySelector("nav");
 
     menuBtn.addEventListener("click", () => {
-        nav.classList.toggle("active");
+        nav.classList.toggle('active');
+        menuBtn.setAttribute('aria-expanded', nav.classList.contains('active') ? 'true' : 'false');
 
         menuBtn.textContent =
             nav.classList.contains("active") ? "✕" : "☰";
@@ -1695,7 +1727,8 @@
 
         link.addEventListener("click", () => {
 
-            nav.classList.remove("active");
+            nav.classList.remove('active');
+        menuBtn.setAttribute('aria-expanded', 'false');
             menuBtn.textContent = "☰";
 
         });
