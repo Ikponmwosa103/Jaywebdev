@@ -4,6 +4,7 @@ const MAX_REQUESTS_PER_WINDOW = 10;
 const MAX_MESSAGES = 12;
 const MAX_MESSAGE_LENGTH = 4_000;
 const MAX_TOTAL_LENGTH = 8_000;
+const GEMINI_MODEL = "gemini-3.8-flash";
 
 const SYSTEM_PROMPT = `You are the website assistant for JayWebDev, the portfolio of Jay Ikponmwosa, a full-stack developer and AI engineer based in Nigeria.
 
@@ -88,39 +89,56 @@ export async function handler(event) {
     return json(429, { error: "You're sending messages too quickly. Please wait a minute and try again." }, { "Retry-After": "60" });
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return json(503, { error: "The AI assistant has not been configured yet. Please use the Contact page instead." });
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return json(503, { error: "The AI assistant has not been configured yet. Please use the Contact page instead." });
+  }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25_000);
 
   try {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
-        max_tokens: 600,
-        temperature: 0.4
-      })
-    });
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+      {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "x-goog-api-key": apiKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: SYSTEM_PROMPT }]
+          },
+          contents: messages.map((message) => ({
+            role: message.role === "assistant" ? "model" : "user",
+            parts: [{ text: message.content }]
+          })),
+          generationConfig: {
+            maxOutputTokens: 600,
+            temperature: 0.4
+          }
+        })
+      }
+    );
 
     if (!response.ok) {
       return json(502, { error: "The AI service is temporarily unavailable. Please try again later." });
     }
 
     const data = await response.json();
-    const reply = data?.choices?.[0]?.message?.content;
-    if (typeof reply !== "string" || !reply.trim()) {
+    const reply = data?.candidates?.[0]?.content?.parts
+      ?.map((part) => part?.text)
+      .filter((part) => typeof part === "string")
+      .join("")
+      .trim();
+
+    if (!reply) {
       return json(502, { error: "The AI service returned an invalid response." });
     }
 
-    return json(200, { reply: reply.trim() });
+    return json(200, { reply });
   } catch (error) {
     const message = error?.name === "AbortError"
       ? "The AI service took too long to respond."

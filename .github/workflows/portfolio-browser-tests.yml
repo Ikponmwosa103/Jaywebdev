@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - audit/portfolio-seo-quality-fixes
+      - feature/gemini-portfolio-chatbot
   pull_request:
     branches:
       - main
