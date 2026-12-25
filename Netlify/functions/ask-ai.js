@@ -143,6 +143,24 @@ export async function handler(event) {
 
       if (response.ok) break;
       if (!RETRYABLE_STATUS_CODES.has(response.status) || attempt === MAX_GEMINI_ATTEMPTS) {
+        let providerError = {};
+        try {
+          providerError = await response.clone().json();
+        } catch {
+          // Provider may return a non-JSON error body; never expose it to visitors.
+        }
+        const providerMessage = typeof providerError?.error?.message === "string"
+          ? providerError.error.message.replace(/[\\r\\n\\t]+/g, " ").slice(0, 300)
+          : undefined;
+        console.error("Gemini API request failed", {
+          model: GEMINI_MODEL,
+          status: response.status,
+          statusText: response.statusText,
+          errorCode: typeof providerError?.error?.status === "string"
+            ? providerError.error.status.slice(0, 80)
+            : undefined,
+          providerMessage
+        });
         return json(502, { error: "The AI service is temporarily unavailable. Please try again later." });
       }
 
@@ -166,6 +184,10 @@ export async function handler(event) {
 
     return json(200, { reply });
   } catch (error) {
+    console.error("Gemini API request could not be completed", {
+      model: GEMINI_MODEL,
+      errorName: typeof error?.name === "string" ? error.name.slice(0, 80) : "UnknownError"
+    });
     const message = error?.name === "AbortError"
       ? "The AI service took too long to respond."
       : "Unable to reach the AI service.";
