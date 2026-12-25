@@ -109,3 +109,37 @@ test("retries one transient Gemini overload response and then succeeds", async (
     else delete process.env.GEMINI_API_KEY;
   }
 });
+
+
+test("logs sanitized Gemini provider errors without exposing request content or API key", async () => {
+  const previousKey = process.env.GEMINI_API_KEY;
+  const previousFetch = globalThis.fetch;
+  const previousError = console.error;
+  process.env.GEMINI_API_KEY = "test-secret-key";
+  const logs = [];
+  console.error = (...args) => logs.push(args);
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: {
+      status: "INVALID_ARGUMENT",
+      message: "The model request was rejected."
+    }
+  }), { status: 400 });
+
+  try {
+    const result = await handler(request({
+      messages: [{ role: "user", content: "private visitor message" }]
+    }, "198.51.100.18"));
+    assert.equal(result.statusCode, 502);
+    assert.equal(logs.length, 1);
+    const serializedLog = JSON.stringify(logs);
+    assert.match(serializedLog, /INVALID_ARGUMENT/);
+    assert.match(serializedLog, /400/);
+    assert.doesNotMatch(serializedLog, /test-secret-key|private visitor message/);
+    assert.doesNotMatch(result.body, /INVALID_ARGUMENT|model request/);
+  } finally {
+    console.error = previousError;
+    globalThis.fetch = previousFetch;
+    if (previousKey) process.env.GEMINI_API_KEY = previousKey;
+    else delete process.env.GEMINI_API_KEY;
+  }
+});
