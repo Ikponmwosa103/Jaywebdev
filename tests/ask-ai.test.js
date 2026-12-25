@@ -39,7 +39,7 @@ test("sends validated chat history to Gemini and returns plain text", async () =
   process.env.GEMINI_API_KEY = "test-server-key";
   let sent;
   globalThis.fetch = async (url, options) => {
-    assert.equal(url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent");
+    assert.equal(url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent");
     assert.equal(options.headers["x-goog-api-key"], "test-server-key");
     sent = JSON.parse(options.body);
     return new Response(JSON.stringify({
