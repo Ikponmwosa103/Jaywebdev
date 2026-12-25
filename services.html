@@ -3,13 +3,49 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Jay Ikponmwosa | Web, App & AI Developer</title>
+  <title>Web Development, Software & AI Services | Jay Ikponmwosa</title>
+  <meta name="description" content="Explore website development, full-stack web applications, custom software and AI integration services by Jay Ikponmwosa. Discuss your project and technical requirements.">
+  <meta name="author" content="Jay Ikponmwosa">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://jayikponmwosa.netlify.app/services.html">
+  <meta property="og:locale" content="en_NG">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="JayWebDev">
+  <meta property="og:title" content="Web Development, Software &amp; AI Services | Jay Ikponmwosa">
+  <meta property="og:description" content="Explore website development, full-stack web applications, custom software and AI integration services by Jay Ikponmwosa. Discuss your project and technical requirements.">
+  <meta property="og:url" content="https://jayikponmwosa.netlify.app/services.html">
+  <meta property="og:image" content="https://jayikponmwosa.netlify.app/Asset/Image/profile.jpg">
+  <meta property="og:image:alt" content="Jay Ikponmwosa, full-stack developer and AI engineer">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Web Development, Software &amp; AI Services | Jay Ikponmwosa">
+  <meta name="twitter:description" content="Explore website development, full-stack web applications, custom software and AI integration services by Jay Ikponmwosa. Discuss your project and technical requirements.">
+  <meta name="twitter:image" content="https://jayikponmwosa.netlify.app/Asset/Image/profile.jpg">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Jay Ikponmwosa",
+  "jobTitle": "Full-Stack Developer and AI Engineer",
+  "description": "Full-stack developer building websites, web applications, custom software and AI-powered solutions.",
+  "url": "https://jayikponmwosa.netlify.app/",
+  "sameAs": [
+    "https://github.com/jaythewebdev",
+    "https://www.linkedin.com/in/jaythewebdev",
+    "https://www.instagram.com/jaythewebdev",
+    "https://x.com/JayTheWebDev3"
+  ]
+}</script>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
+        :root {
+            --primary: #00eaff;
+            --secondary: #0099ff;
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -117,7 +153,12 @@
       font-size: 1.8rem;
       color: var(--primary);
       cursor: pointer;
-    }
+    background: transparent;
+  border: 0;
+  padding: 0;
+  line-height: 1;
+  font: inherit;
+}
 
     /* ================= MOBILE ================= */
     @media(max-width:768px) {
@@ -1134,6 +1175,12 @@
             }
         }
     </style>
+  <style>
+    :focus-visible { outline: 3px solid #00eaff; outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
 </head>
 
 <body>
@@ -1145,12 +1192,13 @@
 <header>
     <div class="logo">Jay</div>
 
-    <div class="menu-btn">☰</div>
+    <button class="menu-btn" type="button" aria-label="Open navigation menu" aria-controls="primary-navigation" aria-expanded="false">☰</button>
 
-    <nav>
+    <nav id="primary-navigation">
         <a href="index.html">Home</a>
-        <!-- <a href="About.html">About</a> -->
-        <a href="services.html">About</a>
+        
+        <a href="About.html">About</a>
+        <a href="services.html">Services</a>
         <a href="contact.html">Contact</a>
         <a href="contact.html" class="cta-button">Book a Call</a>
     </nav>
@@ -1417,6 +1465,36 @@
 
     <div class="projects-grid">
 
+        <!-- PROJECT 07 -->
+        <a
+            href="https://content-flow-workspace.netlify.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="project-card"
+            aria-label="View ContentFlow AI project"
+        >
+            <span class="project-number">
+                07 / AI-POWERED SAAS
+            </span>
+
+            <div class="project-info">
+                <h3>
+                    ContentFlow AI
+                </h3>
+
+                <p>
+                    An AI-powered content workspace with brand-aware content
+                    generation, monthly planning and a content calendar,
+                    integrating Google Gemini to support creator workflows.
+                </p>
+            </div>
+
+            <div class="project-link">
+                View Project <span>→</span>
+            </div>
+        </a>
+
+
 
 
 
@@ -1682,7 +1760,9 @@
     const nav = document.querySelector("nav");
 
     menuBtn.addEventListener("click", () => {
-        nav.classList.toggle("active");
+        nav.classList.toggle('active');
+        menuBtn.setAttribute('aria-expanded', nav.classList.contains('active') ? 'true' : 'false');
+        menuBtn.setAttribute('aria-label', nav.classList.contains('active') ? 'Close navigation menu' : 'Open navigation menu');
 
         menuBtn.textContent =
             nav.classList.contains("active") ? "✕" : "☰";
@@ -1695,7 +1775,9 @@
 
         link.addEventListener("click", () => {
 
-            nav.classList.remove("active");
+            nav.classList.remove('active');
+        menuBtn.setAttribute('aria-expanded', 'false');
+        menuBtn.setAttribute('aria-label', 'Open navigation menu');
             menuBtn.textContent = "☰";
 
         });
