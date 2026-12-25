@@ -24,4 +24,4 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run responsive and chatbot tests
-        run: npm run test:e2e
+        run: npm test && npm run test:e2e
