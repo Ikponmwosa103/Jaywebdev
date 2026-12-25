@@ -5,7 +5,7 @@ const MAX_MESSAGES = 12;
 const MAX_MESSAGE_LENGTH = 4_000;
 const MAX_TOTAL_LENGTH = 8_000;
 const GEMINI_MODEL = "gemini-3.5-flash";
-const GEMINI_TIMEOUT_MS = 22_000;
+const GEMINI_TIMEOUT_MS = 15_000;
 const MAX_GEMINI_ATTEMPTS = 2;
 const RETRYABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504]);
 
@@ -134,9 +134,9 @@ export async function handler(event) {
           }
         );
       } catch (error) {
-        if (attempt === MAX_GEMINI_ATTEMPTS) throw error;
-        await wait(500);
-        continue;
+        // A timed-out or failed network request is already slow; retrying it can
+        // double visitor wait time without improving the chance of a good answer.
+        throw error;
       } finally {
         clearTimeout(timeout);
       }
@@ -164,7 +164,8 @@ export async function handler(event) {
         return json(502, { error: "The AI service is temporarily unavailable. Please try again later." });
       }
 
-      await wait(response.status === 429 ? 1_000 : 500);
+      // Retry only a quick, explicit transient HTTP response. Keep backoff short.
+      await wait(response.status === 429 ? 500 : 250);
     }
 
     if (!response?.ok) {
