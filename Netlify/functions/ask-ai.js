@@ -164,7 +164,8 @@ export async function handler(event) {
         return json(502, { error: "The AI service is temporarily unavailable. Please try again later." });
       }
 
-      // Retry only a quick, explicit transient HTTP response. Keep backoff short.\n      await wait(response.status === 429 ? 500 : 250);
+      // Retry only a quick, explicit transient HTTP response. Keep backoff short.
+      await wait(response.status === 429 ? 500 : 250);
     }
 
     if (!response?.ok) {
